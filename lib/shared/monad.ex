@@ -85,6 +85,8 @@ defmodule Shared.Monad do
     end
   end
 
+  # Either
+
   @doc """
   Build the left side of an `either`.
 
@@ -117,6 +119,9 @@ defmodule Shared.Monad do
 
   defp stringify(e) when is_binary(e), do: e
   defp stringify(e), do: inspect(e)
+
+  def get_or_else({:ok, val}, _default), do: val
+  def get_or_else(_, default), do: default
 
   @doc """
   Build the right side of an `either` — i.e. wrap a value in `{:ok, value}`.
@@ -241,24 +246,39 @@ defmodule Shared.Monad do
   @doc """
   Monadic `bind` (Haskell's `>>=`).
 
-  On `{:ok, a}`, applies `func` and re-wraps with `return/1`. Any other shape
-  short-circuits. Exceptions raised inside `func` are captured as `left(e)`.
+  `func` is expected to return a monad — `bind` trusts the callback and does
+  NOT re-wrap its output. That's what makes `bind` composable with monad-
+  producing functions (like `right/1`, `left/1`, or anything that threads an
+  `either`).
+
+  * `{:ok, a}`                            → returns `func.(a)` as-is.
+  * list                                  → `Enum.flat_map(list, func)`
+    (classic list monad: `func` must return a list; results are flattened).
+  * `:error`, `{:error, _}`, `%ErrorM{}`  → short-circuit untouched.
+
+  Exceptions raised inside `func` are captured as `left(e)`.
 
   ## Examples
 
-      Shared.Monad.bind({:ok, "42"}, &String.to_integer/1)
+      Shared.Monad.bind({:ok, 42}, fn n ->
+        if n > 0, do: Shared.Monad.right(n), else: Shared.Monad.left("neg")
+      end)
       #=> {:ok, 42}
 
-      Shared.Monad.bind({:error, :boom}, &String.to_integer/1)
+      Shared.Monad.bind([1, 2, 3], fn x -> [x, -x] end)
+      #=> [1, -1, 2, -2, 3, -3]
+
+      Shared.Monad.bind({:error, :boom}, fn _ -> Shared.Monad.right(1) end)
       #=> {:error, :boom}
 
-      Shared.Monad.bind({:ok, "nope"}, &String.to_integer/1)
-      #=> %Shared.ErrorM{kind: :exception, msg: "errors on to_integer...", context: %{...}}
+      Shared.Monad.bind({:ok, 1}, fn _ -> raise "boom" end)
+      #=> %Shared.ErrorM{kind: :exception, msg: "boom", context: %{...}}
   """
-  @spec bind(m(a), (a -> b)) :: m(b) when a: var, b: var
+  @spec bind(m(a), (a -> m(b))) :: m(b) when a: var, b: var
   def bind(monad, func) do
     case monad do
-      {:ok, content} -> content |> func.() |> return()
+      {:ok, content} -> func.(content)
+      list when is_list(list) -> Enum.flat_map(list, func)
       monad -> monad
     end
   rescue
@@ -266,9 +286,12 @@ defmodule Shared.Monad do
   end
 
   @doc """
-  Run a potentially raising function and capture the result monadically.
+  Run a potentially raising plain function on a raw value and capture the
+  result in a monad.
 
-  Equivalent to `return(something) |> bind(func)`.
+  Unlike `bind/2`, `func` here returns a **plain** value (not a monad) —
+  `tryM` wraps the result in `{:ok, _}` on success and converts any raised
+  exception into a `left/1`.
 
   ## Examples
 
@@ -278,9 +301,11 @@ defmodule Shared.Monad do
       Shared.Monad.tryM("nope", &String.to_integer/1)
       #=> %Shared.ErrorM{kind: :exception, msg: "errors on to_integer...", context: %{...}}
   """
-  @spec tryM(a, (a -> b)) :: m(b) when a: var, b: var
+  @spec tryM(a, (a -> b)) :: either(b, any()) when a: var, b: var
   def tryM(something, func) do
-    something |> return() |> bind(&func.(&1))
+    return(func.(something))
+  rescue
+    e -> left(e)
   end
 
   @doc """

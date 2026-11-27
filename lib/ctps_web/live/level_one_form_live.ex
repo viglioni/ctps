@@ -1,4 +1,6 @@
 defmodule CtpsWeb.LevelOneFormLive do
+  alias Catalog.Data.ProficiencySchema
+  alias Shared.Lens
   alias Shared.ErrorM
   alias Shared.Data
   alias Catalog.Data.BackgroundSchema
@@ -126,10 +128,17 @@ defmodule CtpsWeb.LevelOneFormLive do
   attr :background_selected, BackgroundSchema, default: nil
 
   defp skills(assigns) do
+    bg_skills = Lens.getM(assigns, [:background_selected, :proficiencies])
+
+    assigns = assignM(assigns, bg_skills: bg_skills)
+
     ~H"""
-    <div :if={@background_selected}>
+    <div :if={@background_selected} id="skill_section">
       <h2>Perícias</h2>
       <p>Por ser {@background_selected.title}, você ganha proficiência nas seguintes perícias:</p>
+      <div :for={%ProficiencySchema{} = skill <- @bg_skills}>
+        <p class="skill skill-selected">{skill.name} <span>{skill.skill_attr}</span></p>
+      </div>
     </div>
     """
   end

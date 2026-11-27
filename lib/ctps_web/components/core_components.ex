@@ -410,25 +410,41 @@ defmodule CtpsWeb.CoreComponents do
   @doc """
   Renders a data list.
 
+  Each `:item` can have an optional `title` (bold label on top) and body
+  content. A per-item `class` lets you tweak individual rows; the top-level
+  `class` replaces the default container styling.
+
   ## Examples
 
       <.list>
         <:item title="Title">{@post.title}</:item>
         <:item title="Views">{@post.views}</:item>
       </.list>
+
+      <.list class="my-list">
+        <:item>Just body, no title</:item>
+        <:item title="With title">and body</:item>
+      </.list>
   """
+  attr :class, :string, default: nil
+
   slot :item, required: true do
-    attr :title, :string, required: true
+    attr :title, :string
+    attr :class, :string
   end
 
   def list(assigns) do
     ~H"""
-    <ul class="list">
-      <li :for={item <- @item} class="list-row">
-        <div class="list-col-grow">
-          <div class="font-bold">{item.title}</div>
-          <div>{render_slot(item)}</div>
-        </div>
+    <ul class={[
+      "divide-y divide-base-content/10 rounded-lg border border-base-content/15 bg-base-100 overflow-hidden",
+      @class
+    ]}>
+      <li
+        :for={item <- @item}
+        class={["px-4 py-2.5 hover:bg-base-content/5 transition-colors", item[:class]]}
+      >
+        <div :if={item[:title]} class="font-semibold text-base-content">{item[:title]}</div>
+        <div class="text-sm text-base-content/75">{render_slot(item)}</div>
       </li>
     </ul>
     """

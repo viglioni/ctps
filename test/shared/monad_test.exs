@@ -198,57 +198,105 @@ defmodule Shared.MonadTest do
     end
   end
 
-  describe "bind/2" do
-    test "threads the value through on {:ok, _}" do
+  describe "bind/2 on {:ok, _}" do
+    test "trusts the callback and returns its monadic result as-is" do
       assert bind({:ok, 1}, &right(&1 + 1)) == {:ok, 2}
+      assert %ErrorM{msg: "nope"} = bind({:ok, 1}, fn _ -> left("nope") end)
     end
 
-    test "short-circuits on {:error, _}" do
-      assert bind({:error, :boom}, fn _ -> raise "should not run" end) == {:error, :boom}
-    end
-
-    test "short-circuits on :error" do
-      assert bind(:error, fn _ -> raise "should not run" end) == :error
-    end
-
-    test "short-circuits on %ErrorM{}" do
-      err = ErrorM.new(:not_found, "missing")
-      assert bind(err, fn _ -> raise "should not run" end) == err
-    end
-
-    test "re-wraps plain values returned by func via return/1" do
-      assert bind({:ok, 1}, &(&1 + 1)) == {:ok, 2}
+    test "callback returning a plain value is passed through unchanged" do
+      # Contract says callback must return a monad; bind does NOT re-wrap.
+      assert bind({:ok, 1}, &(&1 + 1)) == 2
     end
 
     test "captures raised exceptions as left" do
       result = bind({:ok, 1}, fn _ -> raise "boom" end)
       assert %ErrorM{kind: :exception, msg: "boom"} = result
     end
+  end
 
-    test "monad law: left identity — return(x) >>= f == f.(x)" do
+  describe "bind/2 on lists (classic list monad / flat_map)" do
+    test "applies and flattens" do
+      assert bind([1, 2, 3], fn x -> [x, -x] end) == [1, -1, 2, -2, 3, -3]
+    end
+
+    test "callback returning [] drops that element" do
+      assert bind([1, 2, 3], fn x -> if rem(x, 2) == 0, do: [x], else: [] end) == [2]
+    end
+
+    test "empty list stays empty" do
+      assert bind([], fn _ -> raise "should not run" end) == []
+    end
+  end
+
+  describe "bind/2 short-circuits on error shapes" do
+    test "{:error, _}" do
+      assert bind({:error, :boom}, fn _ -> raise "should not run" end) == {:error, :boom}
+    end
+
+    test ":error" do
+      assert bind(:error, fn _ -> raise "should not run" end) == :error
+    end
+
+    test "%ErrorM{}" do
+      err = ErrorM.new(:not_found, "missing")
+      assert bind(err, fn _ -> raise "should not run" end) == err
+    end
+  end
+
+  describe "bind/2 monad laws (for the either monad)" do
+    test "left identity — return(x) >>= f == f.(x)" do
       f = fn x -> {:ok, x + 1} end
       assert bind(return(5), f) == f.(5)
     end
 
-    test "monad law: right identity — m >>= return == m" do
+    test "right identity — m >>= return == m" do
       assert bind({:ok, 7}, &return/1) == {:ok, 7}
       assert bind({:error, :x}, &return/1) == {:error, :x}
     end
 
-    test "monad law: associativity" do
+    test "associativity — (m >>= f) >>= g == m >>= (\\x -> f(x) >>= g)" do
       f = fn x -> {:ok, x + 1} end
       g = fn x -> {:ok, x * 2} end
 
-      left = bind(bind({:ok, 3}, f), g)
-      right = bind({:ok, 3}, fn x -> bind(f.(x), g) end)
+      lhs = bind(bind({:ok, 3}, f), g)
+      rhs = bind({:ok, 3}, fn x -> bind(f.(x), g) end)
 
-      assert left == right
+      assert lhs == rhs
+    end
+  end
+
+  describe "bind/2 monad laws (for the list monad)" do
+    test "left identity — [x] >>= f == f.(x)" do
+      f = fn x -> [x, x * 10] end
+      assert bind([5], f) == f.(5)
+    end
+
+    test "right identity — xs >>= (\\x -> [x]) == xs" do
+      assert bind([1, 2, 3], &[&1]) == [1, 2, 3]
+    end
+
+    test "associativity" do
+      f = fn x -> [x, x + 1] end
+      g = fn x -> [x * 10] end
+
+      lhs = bind(bind([1, 2], f), g)
+      rhs = bind([1, 2], fn x -> bind(f.(x), g) end)
+
+      assert lhs == rhs
     end
   end
 
   describe "tryM/2" do
-    test "lifts and applies on success" do
+    test "wraps the function result in {:ok, _} on success" do
       assert tryM(1, &(&1 + 1)) == {:ok, 2}
+      assert tryM("42", &String.to_integer/1) == {:ok, 42}
+    end
+
+    test "callback returning a monad still gets wrapped (double-wrap on purpose)" do
+      # tryM is for plain-value callbacks; if you need to thread a monad,
+      # use bind. This test documents the boundary.
+      assert tryM(1, &right/1) == {:ok, {:ok, 1}}
     end
 
     test "captures raised exceptions as left" do
@@ -256,9 +304,33 @@ defmodule Shared.MonadTest do
       assert %ErrorM{kind: :exception, msg: "boom"} = result
     end
 
-    test "equivalent to return |> bind" do
-      f = fn x -> {:ok, x * 3} end
-      assert tryM(4, f) == (4 |> return() |> bind(f))
+    test "captures ArgumentError from the stdlib" do
+      result = tryM("nope", &String.to_integer/1)
+      assert %ErrorM{kind: :exception} = result
+    end
+  end
+
+  describe "get_or_else/2" do
+    test "returns the inner value when given {:ok, _}" do
+      assert get_or_else({:ok, 42}, :default) == 42
+      assert get_or_else({:ok, nil}, :default) == nil
+    end
+
+    test "returns the default on {:error, _}" do
+      assert get_or_else({:error, :boom}, :default) == :default
+    end
+
+    test "returns the default on :error" do
+      assert get_or_else(:error, :default) == :default
+    end
+
+    test "returns the default on %ErrorM{}" do
+      assert get_or_else(ErrorM.new(:not_found, "missing"), 0) == 0
+    end
+
+    test "returns the default on anything else" do
+      assert get_or_else(nil, :default) == :default
+      assert get_or_else(42, :default) == :default
     end
   end
 

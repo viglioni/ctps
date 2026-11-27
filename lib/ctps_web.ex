@@ -117,10 +117,12 @@ defmodule CtpsWeb do
       @doc """
       Monad-aware `assign`.
 
-      Takes a keyword list of `{key, monadic_value}` pairs (or a single
-      `key, monadic_value` pair) and either assigns the unwrapped value on
-      `{:ok, _}` or accumulates the `%Shared.ErrorM{}` under the `:errorM`
-      assign so the view can render it.
+      Works on both a `socket` (LiveView mount/handle_*) and a plain
+      `assigns` map (function components), matching `Phoenix.Component.assign/3`.
+
+      On `{:ok, value}`, the unwrapped value is assigned under `key`.
+      On `%Shared.ErrorM{}`, the error is prepended to the `:errorM` list
+      so the view can render it.
 
       ## Examples
 
@@ -128,21 +130,27 @@ defmodule CtpsWeb do
           |> assignM(classes: Classes.list(), bgs: Backgrounds.list())
 
           socket |> assignM(:user, Users.get_one(id))
+
+          # inside a function component:
+          assigns |> assignM(:skills, Skills.list_for(bg))
       """
-      @spec assignM(socket(), keyword(Shared.Monad.m(any()))) :: socket()
-      def assignM(socket, pairs) when is_list(pairs) do
-        Enum.reduce(pairs, socket, fn {key, monad}, acc ->
+      @spec assignM(socket() | map(), keyword(Shared.Monad.m(any()))) :: socket() | map()
+      def assignM(container, pairs) when is_list(pairs) do
+        Enum.reduce(pairs, container, fn {key, monad}, acc ->
           assignM(acc, key, monad)
         end)
       end
 
-      @spec assignM(socket(), atom(), Shared.Monad.m(any())) :: socket()
-      def assignM(socket, key, {:ok, value}), do: assign(socket, key, value)
+      @spec assignM(socket() | map(), atom(), Shared.Monad.m(any())) :: socket() | map()
+      def assignM(container, key, {:ok, value}), do: assign(container, key, value)
 
-      def assignM(socket, _key, %Shared.ErrorM{} = error) do
-        errors = socket.assigns[:errorM] || []
-        assign(socket, errorM: [error | errors])
+      def assignM(container, _key, %Shared.ErrorM{} = error) do
+        errors = fetch_assigns(container)[:errorM] || []
+        assign(container, errorM: [error | errors])
       end
+
+      defp fetch_assigns(%Phoenix.LiveView.Socket{assigns: a}), do: a
+      defp fetch_assigns(a) when is_map(a), do: a
     end
   end
 
