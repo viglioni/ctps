@@ -11,13 +11,14 @@ defmodule Ctps.Data.LevelOneFormSchema do
     field :int, :integer
     field :wis, :integer
     field :cha, :integer
+    field :bg_proficiencies, {:array, :string}, default: []
   end
 
-  @required ~w(class_slug background_slug for dex con int wis cha)a
-
   def changeset(form, attrs) do
+    fields = __MODULE__.__schema__(:fields) -- [:id]
+
     form
-    |> cast(attrs, @required)
-    |> validate_required(@required)
+    |> cast(attrs, fields)
+    |> validate_required(fields)
   end
 end

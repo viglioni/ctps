@@ -13,12 +13,14 @@ defmodule Catalog.Data.ProficiencySchema do
     field :skill_attr, Ecto.Enum, values: Ctps.attributes()
 
     belongs_to :equipment, EquipmentSchema
+    belongs_to :category, __MODULE__, foreign_key: :category_id
+    has_many :subproficiencies, __MODULE__, foreign_key: :category_id
 
     timestamps(type: :utc_datetime)
   end
 
   @required ~w(kind name)a
-  @optional ~w(description equipment_id skill_attr)a
+  @optional ~w(description equipment_id skill_attr category_id)a
   @requires_equipment [:weapon, :armor, :tool]
 
   @doc false

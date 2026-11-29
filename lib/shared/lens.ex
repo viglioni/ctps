@@ -9,7 +9,7 @@ defmodule Shared.Lens do
     path
     |> from_list()
     |> Enum.reduce(obj, fn getter_fn, acc -> getter_fn.(acc) end)
-    |> return()
+    |> lift_nilable("path not found: #{inspect(path)}")
   rescue
     e -> left(e)
   end

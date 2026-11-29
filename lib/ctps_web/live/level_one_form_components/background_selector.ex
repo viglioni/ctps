@@ -57,11 +57,11 @@ defmodule CtpsWeb.LevelOneFormComponents.BackgroundSelector do
                 phx-target={@myself}
                 class="grid grid-cols-[1fr_auto_auto_auto_auto] gap-x-4 px-4 py-2 hover:bg-base-200 cursor-pointer items-center"
               >
-                <span>{bg.title}</span>
+                <span>{bg.name}</span>
                 <span class="text-xs opacity-60">({bg.feat_slug})</span>
-                <span class="font-mono text-xs uppercase">{bg.attr_one}</span>
-                <span class="font-mono text-xs uppercase">{bg.attr_two}</span>
-                <span class="font-mono text-xs uppercase">{bg.attr_three}</span>
+                <span class="font-mono text-xs uppercase">{bg.attrs.one}</span>
+                <span class="font-mono text-xs uppercase">{bg.attrs.two}</span>
+                <span class="font-mono text-xs uppercase">{bg.attrs.three}</span>
               </li>
             <% end %>
           </ul>
@@ -76,7 +76,7 @@ defmodule CtpsWeb.LevelOneFormComponents.BackgroundSelector do
       slug when is_binary(slug) and slug != "" ->
         case Enum.find(backgrounds, &(&1.slug == slug)) do
           nil -> "Escolha um antecedente"
-          bg -> bg.title
+          bg -> bg.name
         end
 
       _ ->

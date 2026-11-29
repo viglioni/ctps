@@ -40,12 +40,95 @@ defmodule CtpsWeb.CoreComponents do
       <.hline class="my-8" />
   """
   attr :class, :string, default: nil
+  attr :rest, :global
 
   def hline(assigns) do
     ~H"""
-    <hr class={["my-6 border-0 h-px bg-base-content/15", @class]} />
+    <hr class={["my-6 border-0 h-px bg-base-content/15", @class]} {@rest} />
     """
   end
+
+  attr :class, :string, default: nil
+  attr :rest, :global
+  slot :inner_block
+
+  def container(assigns) do
+    ~H"""
+    <div
+      class={base_container_classes(~w(mx-auto w-screen min-h-screen max-w-screen-md) ++ [@class])}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </div>
+    """
+  end
+
+  defp base_container_classes(extra) do
+    ~w(flex flex-col flex-wrap justify-start p-3 gap-3 ) ++ extra
+  end
+
+  attr :class, :string, default: nil
+  attr :rest, :global
+  slot :inner_block
+  slot :title
+  slot :subtitle
+
+  def form_section(assigns) do
+    ~H"""
+    <div class={["gap-1", @class]} {@rest}>
+      <h2 :if={@title}>
+        {render_slot(@title)} <span :if={@subtitle}>{render_slot(@subtitle)}</span>
+      </h2>
+      <div class={base_container_classes(~w(p-1))}>
+        {render_slot(@inner_block)}
+      </div>
+    </div>
+    """
+  end
+
+  @doc """
+  Vertical spacer. Full-width `div` whose height follows a golden-ratio
+  scale (×1.6 per step). Sizes are boolean attributes; when more than one
+  is set, the largest wins. Defaults to `s` (1rem).
+
+      <.spacing />        <!-- s = 1rem -->
+      <.spacing xs />
+      <.spacing xl />
+      <.spacing s xl />   <!-- xl wins -->
+  """
+  attr :xs, :boolean, default: false
+  attr :s, :boolean, default: false
+  attr :m, :boolean, default: false
+  attr :l, :boolean, default: false
+  attr :xl, :boolean, default: false
+  attr :xxl, :boolean, default: false
+  attr :class, :string, default: nil
+  attr :rest, :global
+
+  def spacing(assigns) do
+    size =
+      cond do
+        assigns.xxl -> "xxl"
+        assigns.xl -> "xl"
+        assigns.l -> "l"
+        assigns.m -> "m"
+        assigns.xs -> "xs"
+        true -> "s"
+      end
+
+    assigns = assign(assigns, :size, size)
+
+    ~H"""
+    <div class={["w-full", spacing_height(@size), @class]} aria-hidden="true" {@rest}></div>
+    """
+  end
+
+  defp spacing_height("xs"), do: "h-[0.625rem]"
+  defp spacing_height("s"), do: "h-[1rem]"
+  defp spacing_height("m"), do: "h-[1.6rem]"
+  defp spacing_height("l"), do: "h-[2.56rem]"
+  defp spacing_height("xl"), do: "h-[4.096rem]"
+  defp spacing_height("xxl"), do: "h-[6.554rem]"
 
   @doc """
   Renders flash notices.
@@ -471,7 +554,7 @@ defmodule CtpsWeb.CoreComponents do
   attr :name, :string, required: true
   attr :class, :any, default: "size-4"
 
-  def icon(%{name: "hero-" <> _} = assigns) do
+  def icon(assigns) do
     ~H"""
     <span class={[@name, @class]} />
     """

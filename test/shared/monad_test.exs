@@ -198,6 +198,63 @@ defmodule Shared.MonadTest do
     end
   end
 
+  describe "liftA2/3" do
+    test "applies func and re-wraps when both are {:ok, _}" do
+      assert liftA2({:ok, 1}, {:ok, 2}, &+/2) == {:ok, 3}
+    end
+
+    test "concatenates inner lists (the canonical either-over-list use case)" do
+      assert liftA2({:ok, [1, 2]}, {:ok, [3, 4]}, &++/2) == {:ok, [1, 2, 3, 4]}
+    end
+
+    test "func can produce any shape; liftA2 re-wraps in {:ok, _}" do
+      assert liftA2({:ok, 1}, {:ok, 2}, fn a, b -> {a, b} end) == {:ok, {1, 2}}
+    end
+
+    test "short-circuits on left %ErrorM{}" do
+      err = ErrorM.new(:not_found, "missing")
+      assert liftA2(err, {:ok, 1}, fn _, _ -> raise "should not run" end) == err
+    end
+
+    test "short-circuits on right %ErrorM{}" do
+      err = ErrorM.new(:not_found, "missing")
+      assert liftA2({:ok, 1}, err, fn _, _ -> raise "should not run" end) == err
+    end
+
+    test "first (leftmost) error wins when both args are errors" do
+      e1 = ErrorM.new(:not_found, "first")
+      e2 = ErrorM.new(:invalid, "second")
+      assert liftA2(e1, e2, fn _, _ -> raise "should not run" end) == e1
+    end
+
+    test "does NOT evaluate func when either arg is an error" do
+      ref = make_ref()
+      me = self()
+
+      liftA2(ErrorM.new(:not_found, "missing"), {:ok, 1}, fn _, _ ->
+        send(me, {ref, :ran})
+        0
+      end)
+
+      refute_received {^ref, :ran}
+    end
+
+    test "applicative homomorphism: liftA2 f (pure a) (pure b) == pure (f a b)" do
+      f = &Kernel.+/2
+      assert liftA2(return(1), return(2), f) == return(f.(1, 2))
+    end
+
+    test "captures exceptions raised by func as left (same contract as bind/2)" do
+      result = liftA2({:ok, 1}, {:ok, 2}, fn _, _ -> raise "boom" end)
+      assert %ErrorM{kind: :exception, msg: "boom"} = result
+    end
+
+    test "captures ArgumentError from the stdlib inside func" do
+      result = liftA2({:ok, "nope"}, {:ok, 10}, fn s, _ -> String.to_integer(s) end)
+      assert %ErrorM{kind: :exception} = result
+    end
+  end
+
   describe "bind/2 on {:ok, _}" do
     test "trusts the callback and returns its monadic result as-is" do
       assert bind({:ok, 1}, &right(&1 + 1)) == {:ok, 2}

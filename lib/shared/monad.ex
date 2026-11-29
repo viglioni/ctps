@@ -35,6 +35,7 @@ defmodule Shared.Monad do
 
   @typedoc "Haskell-style `Either`, with `ErrorM.t()` as the canonical left."
   @type either(t, e) :: {:ok, t} | {:error, e} | ErrorM.t()
+  @type either(t) :: {:ok, t} | ErrorM.t()
 
   @typedoc "Any functor shape with an explicit error channel."
   @type functor(t, e) :: either(t, e)
@@ -172,6 +173,7 @@ defmodule Shared.Monad do
       {:noreply, :sock}
   """
   @spec return(t, m) :: {m, t} when t: var, m: var
+  def return(something, :list), do: [something]
   def return(something, monad), do: {monad, something}
 
   @doc """
@@ -241,6 +243,44 @@ defmodule Shared.Monad do
         )
       end
     )
+  end
+
+  @doc """
+  Applicative `liftA2` for the either shape — apply a binary function inside
+  two monadic contexts.
+
+  Mirrors Haskell's `liftA2 :: Applicative f => (a -> b -> c) -> f a -> f b -> f c`,
+  specialised here to `either`. Short-circuits on the first error; `func`
+  only runs when both args are `{:ok, _}`.
+
+  * both `{:ok, _}`         → `{:ok, func.(v1, v2)}`.
+  * leftmost `%ErrorM{}`    → propagates untouched.
+
+  Exceptions raised inside `func` are captured as `left(e)` — same contract
+  as `bind/2` and `tryM/2`.
+
+  ## Examples
+
+      iex> Shared.Monad.liftA2({:ok, 1}, {:ok, 2}, &+/2)
+      {:ok, 3}
+
+      iex> Shared.Monad.liftA2({:ok, [1, 2]}, {:ok, [3, 4]}, &++/2)
+      {:ok, [1, 2, 3, 4]}
+
+      iex> err = Shared.Monad.left("boom")
+      iex> Shared.Monad.liftA2(err, {:ok, 1}, fn _, _ -> :nope end) == err
+      true
+
+      Shared.Monad.liftA2({:ok, 1}, {:ok, 2}, fn _, _ -> raise "boom" end)
+      #=> %Shared.ErrorM{kind: :exception, msg: "boom", context: %{...}}
+  """
+  @spec liftA2(either(a), either(b), (a, b -> c)) :: either(c) when a: var, b: var, c: var
+  def liftA2(m1, m2, func) do
+    with {:ok, v1} <- m1, {:ok, v2} <- m2 do
+      func.(v1, v2) |> return()
+    end
+  rescue
+    e -> left(e)
   end
 
   @doc """
@@ -318,4 +358,17 @@ defmodule Shared.Monad do
   """
   @spec unlift!(m(a)) :: a when a: var
   def unlift!({:ok, something}), do: something
+
+  @spec ensure_non_empty(list() | m(list())) :: m(list())
+  def ensure_non_empty(list) when is_list(list) do
+    if length(list) == 0 do
+      ErrorM.new(:empty_list, "List is empty")
+    else
+      return(list)
+    end
+  end
+
+  def ensure_non_empty({:ok, list}) when is_list(list), do: ensure_non_empty(list)
+
+  def ensure_non_empty(%ErrorM{} = e), do: e
 end

@@ -10,7 +10,15 @@ defmodule Shared.ErrorM do
   """
   use TypedStruct
 
-  @type kind :: :not_found | :invalid | :unauthorized | :conflict | :unknown | :exception | :left
+  @type kind ::
+          :not_found
+          | :invalid
+          | :unauthorized
+          | :conflict
+          | :unknown
+          | :exception
+          | :left
+          | :empty_list
 
   typedstruct do
     field :kind, kind(), enforce: true

@@ -44,3 +44,6 @@ npm-debug.log
 # Dialyzer PLT files
 /priv/plts/*.plt
 /priv/plts/*.plt.hash
+
+# Local Claude Code settings
+/.claude/
