@@ -123,6 +123,11 @@ h2 span {
   margin-top: 0.125rem;
 }
 
+h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
 #skill_section .skill {
   display: inline-flex;
   align-items: center;

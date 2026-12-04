@@ -1,10 +1,6 @@
 defmodule CtpsWeb.LevelOneFormLive do
-  alias Catalog.Data.ProficiencyExtendedSchema
-  alias Catalog.Data.ProficiencySchema
-  alias Shared.Lens
   alias Shared.ErrorM
   alias Shared.Data
-  alias Catalog.Data.BackgroundSchema
   alias CtpsWeb.Components.SimpleTable
   alias Catalog.Data.Backgrounds
   alias Catalog.Data.ClassSchema
@@ -15,6 +11,7 @@ defmodule CtpsWeb.LevelOneFormLive do
   use Shared.Monad
 
   alias CtpsWeb.LevelOneFormComponents.BackgroundSelector
+  alias CtpsWeb.LevelOneFormComponents.Proficiencies
 
   @attr_costs [
     {"Valor", "Custo"},
@@ -52,7 +49,7 @@ defmodule CtpsWeb.LevelOneFormLive do
 
   # GAMBI DEV: pré-seleciona wizard + andarilho. Remover.
   def handle_params(_params, _url, socket) do
-    class_slug = "wizard"
+    class_slug = "monk"
     bg_slug = "wayfarer"
 
     form =
@@ -130,7 +127,12 @@ defmodule CtpsWeb.LevelOneFormLive do
           background_selected={@background_selected}
         />
 
-        <.skills background_selected={@background_selected} class_selected={@class_selected} />
+        <.live_component
+          module={Proficiencies}
+          id="proficiencies"
+          background_selected={@background_selected}
+          class_selected={@class_selected}
+        />
       </.form>
     </.container>
     """
@@ -173,67 +175,6 @@ defmodule CtpsWeb.LevelOneFormLive do
         />
 
         <p :if={@background_selected}>{@background_selected.description}</p>
-      </div>
-    </.form_section>
-    """
-  end
-
-  attr :background_selected, BackgroundSchema, default: nil
-  attr :class_selected, ClassSchema, default: nil
-
-  defp skills(assigns) do
-    bg_skills =
-      assigns
-      |> Lens.getM([:background_selected, :extended_proficiencies])
-      |> fmap(&Enum.filter(&1, fn p -> p.kind == :skill end))
-      |> ensure_non_empty()
-
-    bg_prof =
-      assigns
-      |> Lens.getM([:background_selected, :extended_proficiencies])
-      |> fmap(&Enum.filter(&1, fn p -> p.kind != :skill end))
-
-    class_prof =
-      assigns
-      |> Lens.getM([:class_selected, :extended_proficiencies])
-      |> fmap(&Enum.filter(&1, fn p -> p.kind != :skill end))
-
-    profs = liftA2(bg_prof, class_prof, &++/2)
-
-    assigns =
-      assigns
-      |> assignM(bg_skills: bg_skills)
-      |> assignM(profs: profs)
-
-    ~H"""
-    <.form_section
-      :if={@background_selected && @class_selected}
-      id="skill_section"
-      class="flex flex-col gap-2"
-    >
-      <:title>O que você sabe fazer</:title>
-      <:subtitle>você ganha +2 nas rolagens</:subtitle>
-      <p>
-        Por ser {@class_selected.name} e {@background_selected.name}, você ganha proficiência nas seguintes perícias:
-      </p>
-      <div class="flex flex-wrap gap-2">
-        <div :for={%ProficiencyExtendedSchema{} = skill <- @bg_skills} class="skill_container">
-          <p class="skill skill_selected">
-            <.icon name="hero-check" class="size-4" /> {skill.name}
-            <span class="attr-tag">{skill.skill_attr}</span>
-          </p>
-        </div>
-      </div>
-
-      <div :if={@profs != []} class="flex flex-col gap-2">
-        <p>E também sabe usar:</p>
-        <div class="flex flex-wrap gap-2">
-          <div :for={%ProficiencyExtendedSchema{} = prof <- @profs} class="skill_container">
-            <p :if={!prof.pick and prof.quantity == 1} class="skill skill_selected">
-              <.icon name="hero-check" />{prof.name}
-            </p>
-          </div>
-        </div>
       </div>
     </.form_section>
     """
