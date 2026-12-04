@@ -1,0 +1,24 @@
+/* Custom icon pack — integrates with CtpsWeb.CoreComponents.icon/1.
+   Usage: <.icon name="hexagon" /> or <.icon name="hexagon-check" />.
+
+   Rendered as a span whose mask-image is the SVG and background-color is
+   currentColor — so the icon inherits the surrounding text color and
+   respects the SVG's internal opacity (the hexagon outline is .4). Sizing
+   comes from Tailwind utilities on the wrapper (default: size-4). */
+
+.hexagon,
+.hexagon-check {
+  display: inline-block;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+
+.hexagon {
+  mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20640%20640%22%3E%3C!--!%20Font%20Awesome%20Pro%207.3.1%20by%20%40fontawesome%20-%20https%3A%2F%2Ffontawesome.com%20License%20-%20https%3A%2F%2Ffontawesome.com%2Flicense%20(Commercial%20License)%20Copyright%202026%20Fonticons%2C%20Inc.%20--%3E%3Cpath%20opacity%3D%22.4%22%20fill%3D%22currentColor%22%20d%3D%22M65.5%20284.3C52.8%20306.5%2052.8%20333.7%2065.5%20355.8L161.7%20523.9C174.5%20546.3%20198.4%20560.1%20224.2%20560.1L415.8%20560.1C441.6%20560.1%20465.5%20546.3%20478.3%20523.9L574.5%20355.8C587.2%20333.6%20587.2%20306.4%20574.5%20284.3L478.3%20116.2C465.5%2093.8%20441.6%2080%20415.8%2080L224.2%2080C198.4%2080%20174.5%2093.8%20161.7%20116.2L65.5%20284.3z%22%2F%3E%3Cpath%20fill%3D%22currentColor%22%20d%3D%22%22%2F%3E%3C%2Fsvg%3E");
+}
+
+.hexagon-check {
+  mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20640%20640%22%3E%3C!--!%20Font%20Awesome%20Pro%207.3.1%20by%20%40fontawesome%20-%20https%3A%2F%2Ffontawesome.com%20License%20-%20https%3A%2F%2Ffontawesome.com%2Flicense%20(Commercial%20License)%20Copyright%202026%20Fonticons%2C%20Inc.%20--%3E%3Cpath%20opacity%3D%22.4%22%20fill%3D%22currentColor%22%20d%3D%22M65.5%20284.3L161.7%20116.2C174.5%2093.8%20198.4%2080%20224.2%2080L415.8%2080C441.6%2080%20465.5%2093.8%20478.3%20116.2L574.5%20284.3C587.2%20306.5%20587.2%20333.7%20574.5%20355.8L478.3%20523.9C465.5%20546.3%20441.6%20560.1%20415.8%20560.1L224.2%20560.1C198.4%20560.1%20174.5%20546.3%20161.7%20523.9L65.5%20355.8C52.8%20333.6%2052.8%20306.4%2065.5%20284.3zM199.1%20327.1C189.7%20336.5%20189.7%20351.7%20199.1%20361L271.1%20433C276.1%20438%20282.9%20440.5%20289.9%20440C296.9%20439.5%20303.3%20435.9%20307.4%20430.2L443.3%20243.3C451.1%20232.6%20448.7%20217.6%20438%20209.8C427.3%20202%20412.3%20204.4%20404.5%20215.1L285.1%20379.2L233%20327.1C223.6%20317.7%20208.4%20317.7%20199.1%20327.1z%22%2F%3E%3Cpath%20fill%3D%22currentColor%22%20d%3D%22M404.5%20215C412.3%20204.3%20427.3%20201.9%20438%20209.7C448.7%20217.5%20451.1%20232.5%20443.3%20243.2L307.4%20430.1C303.3%20435.8%20296.9%20439.4%20289.9%20439.9C282.9%20440.4%20276%20437.9%20271.1%20432.9L199.1%20360.9C189.7%20351.5%20189.7%20336.3%20199.1%20327C208.5%20317.7%20223.7%20317.6%20233%20327L285.1%20379.2L404.5%20215z%22%2F%3E%3C%2Fsvg%3E");
+}

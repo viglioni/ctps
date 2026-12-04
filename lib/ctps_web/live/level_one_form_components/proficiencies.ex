@@ -65,8 +65,11 @@ defmodule CtpsWeb.LevelOneFormComponents.Proficiencies do
         <p>E tem salvaguardas em</p>
         <div class="skills_container">
           <div :for={save <- AttrPair.to_list(@class_selected.saves)} class="skill skill_selected">
-            <p><.icon name="hero-check" />{Ctps.attr_name(save)}</p>
-            <span>{@class_selected.name}</span>
+            <.icon name="hexagon-check" class="size-6" />
+            <div class="skill_body">
+              <p>{Ctps.attr_name(save)}</p>
+              <span>{@class_selected.name}</span>
+            </div>
           </div>
         </div>
 
@@ -91,10 +94,11 @@ defmodule CtpsWeb.LevelOneFormComponents.Proficiencies do
       ~H""
     else
       ~H"""
-      <div :for={pick <- @picks}>
-        <label>
-          <input type="radio" name="picks" value={pick.id} />
-          {pick.name}
+      <p>Escolha um entre as seguinte opções:</p>
+      <div class="pick_group" role="radiogroup">
+        <label :for={pick <- @picks} class="pick_option">
+          <input type="radio" name="picks" value={pick.id} class="radio radio-sm" />
+          <span>{pick.name}</span>
         </label>
       </div>
       """
@@ -102,16 +106,35 @@ defmodule CtpsWeb.LevelOneFormComponents.Proficiencies do
   end
 
   attr :profs, :list, required: true
+  attr :selectable, :boolean, default: false
 
   defp prof_items(assigns) do
     ~H"""
     <div class="skills_container">
-      <div :for={%ProficiencyExtendedSchema{} = prof <- @profs} class="skill skill_selected">
+      <.prof_item
+        :for={%ProficiencyExtendedSchema{} = prof <- @profs}
+        prof={prof}
+        selected={not @selectable}
+        disabled={not @selectable}
+      />
+    </div>
+    """
+  end
+
+  attr :prof, ProficiencyExtendedSchema, required: true
+  attr :selected, :boolean, default: false
+  attr :disabled, :boolean, default: false
+
+  defp prof_item(assigns) do
+    ~H"""
+    <div class={["skill", @selected && "skill_selected", @disabled && "skill_disabled"]}>
+      <.icon name={if @selected, do: "hexagon-check", else: "hexagon"} class="size-6" />
+      <div class="skill_body">
         <p>
-          <.icon name="hero-check" class="size-4" /> {prof.name}
-          <span class="attr-tag">{prof.skill_attr}</span>
+          {@prof.name}
+          <span class="attr-tag">{@prof.skill_attr}</span>
         </p>
-        <span>{prof.origin}</span>
+        <span>{@prof.origin}</span>
       </div>
     </div>
     """
