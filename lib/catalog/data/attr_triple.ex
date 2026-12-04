@@ -39,6 +39,9 @@ defmodule Catalog.Data.AttrTriple do
   @impl true
   def embed_as(_), do: :self
 
+  @spec to_list(t()) :: [atom()]
+  def to_list(%__MODULE__{one: a, two: b, three: c}), do: [a, b, c]
+
   defp build(a, b, c) do
     with {:ok, one} <- to_attr(a),
          {:ok, two} <- to_attr(b),

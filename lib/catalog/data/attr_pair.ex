@@ -38,6 +38,9 @@ defmodule Catalog.Data.AttrPair do
   @impl true
   def embed_as(_), do: :self
 
+  @spec to_list(t()) :: [atom()]
+  def to_list(%__MODULE__{one: a, two: b}), do: [a, b]
+
   defp build(a, b) do
     with {:ok, one} <- to_attr(a), {:ok, two} <- to_attr(b) do
       {:ok, %__MODULE__{one: one, two: two}}

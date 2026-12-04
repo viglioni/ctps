@@ -15,7 +15,8 @@ defmodule Catalog.Data.ProficiencySchema do
         :armor,
         :tool,
         :tool_category,
-        :musical_instrument
+        :musical_instrument,
+        :musical_instrument_category
       ]
     field :name, :string
     field :description, :string
@@ -30,7 +31,7 @@ defmodule Catalog.Data.ProficiencySchema do
 
   @required ~w(kind name)a
   @optional ~w(description equipment_id skill_attr category_id)a
-  @requires_equipment [:weapon, :armor, :tool]
+  @requires_equipment [:weapon, :armor, :tool, :musical_instrument]
 
   @doc false
   def changeset(proficiency, attrs) do
@@ -46,7 +47,11 @@ defmodule Catalog.Data.ProficiencySchema do
     equipment_id = get_field(changeset, :equipment_id)
 
     if kind in @requires_equipment and is_nil(equipment_id) do
-      add_error(changeset, :equipment_id, "é obrigatório quando kind é weapon, armor ou tool")
+      add_error(
+        changeset,
+        :equipment_id,
+        "é obrigatório quando kind é weapon, armor, tool ou musical_instrument"
+      )
     else
       changeset
     end
