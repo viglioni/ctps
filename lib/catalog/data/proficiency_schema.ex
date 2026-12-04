@@ -7,7 +7,16 @@ defmodule Catalog.Data.ProficiencySchema do
   @schema_prefix "ctps"
 
   typed_schema "proficiencies" do
-    field :kind, Ecto.Enum, values: [:skill, :combat_category, :weapon, :armor, :tool]
+    field :kind, Ecto.Enum,
+      values: [
+        :skill,
+        :combat_category,
+        :weapon,
+        :armor,
+        :tool,
+        :tool_category,
+        :musical_instrument
+      ]
     field :name, :string
     field :description, :string
     field :skill_attr, Ecto.Enum, values: Ctps.attributes()
