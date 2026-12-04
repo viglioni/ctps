@@ -1,4 +1,5 @@
 defmodule CtpsWeb.LevelOneFormComponents.Proficiencies do
+  alias Catalog.Data.AttrPair
   use CtpsWeb, :live_component
   use Shared.Monad
 
@@ -50,35 +51,26 @@ defmodule CtpsWeb.LevelOneFormComponents.Proficiencies do
         <:title>O que você sabe fazer</:title>
         <:subtitle>você ganha +2 nas rolagens</:subtitle>
         <p>
-          Por ser {@class_selected.name} e {@background_selected.name}, você ganha proficiência nas seguintes perícias:
+          Por ser <b>{@class_selected.name}</b>
+          e <b>{@background_selected.name}</b>, você ganha proficiência nas seguintes perícias:
         </p>
-        <div class="flex flex-wrap gap-2">
-          <div :for={%ProficiencyExtendedSchema{} = skill <- @bg_skills} class="skill_container">
-            <p class="skill skill_selected">
-              <.icon name="hero-check" class="size-4" /> {skill.name}
-              <span class="attr-tag">{skill.skill_attr}</span>
-            </p>
+
+        <.prof_items profs={@bg_skills} />
+
+        <div :if={@profs != []}>
+          <p>Sabe usar:</p>
+          <.prof_items profs={@profs} />
+        </div>
+
+        <p>E tem salvaguardas em</p>
+        <div class="skills_container">
+          <div :for={save <- AttrPair.to_list(@class_selected.saves)} class="skill skill_selected">
+            <p><.icon name="hero-check" />{Ctps.attr_name(save)}</p>
+            <span>{@class_selected.name}</span>
           </div>
         </div>
 
-        <div :if={@profs != []} class="flex flex-col gap-2">
-          <p>E também sabe usar:</p>
-          <div class="flex flex-wrap gap-2">
-            <div :for={%ProficiencyExtendedSchema{} = prof <- @profs} class="skill_container">
-              <p :if={!prof.pick and prof.quantity == 1} class="skill skill_selected">
-                <.icon name="hero-check" />{prof.name}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <p>E tem salvaguardas em</p>
-          <p class="skill skill_selected">
-            <.icon name="hero-check" />{Ctps.attr_name(@class_selected.saves.one)}
-          </p>
-        </div>
-
+        <.spacing />
         <h3>
           Agora você precisa escolher o que mais você sabe fazer/usar.
         </h3>
@@ -107,5 +99,21 @@ defmodule CtpsWeb.LevelOneFormComponents.Proficiencies do
       </div>
       """
     end
+  end
+
+  attr :profs, :list, required: true
+
+  defp prof_items(assigns) do
+    ~H"""
+    <div class="skills_container">
+      <div :for={%ProficiencyExtendedSchema{} = prof <- @profs} class="skill skill_selected">
+        <p>
+          <.icon name="hero-check" class="size-4" /> {prof.name}
+          <span class="attr-tag">{prof.skill_attr}</span>
+        </p>
+        <span>{prof.origin}</span>
+      </div>
+    </div>
+    """
   end
 end

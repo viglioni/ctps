@@ -18,7 +18,8 @@ defmodule Catalog.Data.ProficiencyExtendedSchema do
           equipment_id: integer() | nil,
           category_id: integer() | nil,
           quantity: pos_integer(),
-          pick: boolean()
+          pick: boolean(),
+          origin: String.t() | nil
         }
 
   defstruct [
@@ -29,16 +30,17 @@ defmodule Catalog.Data.ProficiencyExtendedSchema do
     :skill_attr,
     :equipment_id,
     :category_id,
+    :origin,
     quantity: 1,
     pick: false
   ]
 
   @doc """
   Builds from a bare `ProficiencySchema` with defaults (qty=1, pick=false).
-  Used for backgrounds, which don't carry per-proficiency metadata.
+  `origin` is the human-readable source (e.g. background name).
   """
-  @spec from_proficiency(ProficiencySchema.t()) :: t()
-  def from_proficiency(%ProficiencySchema{} = p) do
+  @spec from_proficiency(ProficiencySchema.t(), String.t()) :: t()
+  def from_proficiency(%ProficiencySchema{} = p, origin) do
     %__MODULE__{
       id: p.id,
       kind: p.kind,
@@ -46,16 +48,18 @@ defmodule Catalog.Data.ProficiencyExtendedSchema do
       description: p.description,
       skill_attr: p.skill_attr,
       equipment_id: p.equipment_id,
-      category_id: p.category_id
+      category_id: p.category_id,
+      origin: origin
     }
   end
 
   @doc """
   Builds from a `JoinClassProficiencySchema` row with `:proficiency` preloaded.
-  Carries the join's `quantity` and `pick`.
+  `origin` is the human-readable source (e.g. class name); `quantity` and
+  `pick` come from the join row.
   """
-  @spec from_join(JoinClassProficiencySchema.t()) :: t()
-  def from_join(%JoinClassProficiencySchema{proficiency: %ProficiencySchema{} = p} = cp) do
-    %{from_proficiency(p) | quantity: cp.quantity, pick: cp.pick}
+  @spec from_join(JoinClassProficiencySchema.t(), String.t()) :: t()
+  def from_join(%JoinClassProficiencySchema{proficiency: %ProficiencySchema{} = p} = cp, origin) do
+    %{from_proficiency(p, origin) | quantity: cp.quantity, pick: cp.pick}
   end
 end

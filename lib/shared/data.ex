@@ -12,7 +12,10 @@ defmodule Shared.Data do
   def fetch_proficiencies(%BackgroundSchema{} = bg) do
     M.tryM(bg, fn bg ->
       bg = Ctps.Repo.preload(bg, :proficiencies)
-      extended = Enum.map(bg.proficiencies, &ProficiencyExtendedSchema.from_proficiency/1)
+
+      extended =
+        Enum.map(bg.proficiencies, &ProficiencyExtendedSchema.from_proficiency(&1, bg.name))
+
       %{bg | extended_proficiencies: extended}
     end)
   end
@@ -20,7 +23,10 @@ defmodule Shared.Data do
   def fetch_proficiencies(%ClassSchema{} = class) do
     M.tryM(class, fn class ->
       class = Ctps.Repo.preload(class, class_proficiencies: :proficiency)
-      extended = Enum.map(class.class_proficiencies, &ProficiencyExtendedSchema.from_join/1)
+
+      extended =
+        Enum.map(class.class_proficiencies, &ProficiencyExtendedSchema.from_join(&1, class.name))
+
       %{class | extended_proficiencies: extended}
     end)
   end

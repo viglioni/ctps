@@ -140,6 +140,10 @@ h3 {
   transition: border-color 150ms;
 }
 
+.skills_container {
+  @apply flex flex-wrap gap-2;
+}
+
 #skill_section .skill:hover {
   border-color: color-mix(in oklch, currentColor 50%, transparent);
 }
@@ -154,4 +158,35 @@ h3 {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   opacity: 0.6;
+}
+
+/* Stacked skill pill:
+     div.skill
+       p { icon? · name · span? }     ← always the first row, inline
+       hr?                            ← optional separator
+       span?                          ← optional origin
+   The <div> wrapper is the differentiator — <p class="skill"> stays inline. */
+#skill_section div.skill {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+#skill_section div.skill > p {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+}
+
+#skill_section div.skill > hr {
+  margin: 0.375rem 0;
+  width: 100%;
+}
+
+#skill_section div.skill > span {
+  align-self: center;
+  font-size: 0.7rem;
+  opacity: 0.6;
+  letter-spacing: 0.02em;
 }
