@@ -95,12 +95,7 @@ defmodule CtpsWeb.LevelOneFormComponents.Proficiencies do
     else
       ~H"""
       <p>Escolha um entre as seguinte opções:</p>
-      <div class="pick_group" role="radiogroup">
-        <label :for={pick <- @picks} class="pick_option">
-          <input type="radio" name="picks" value={pick.id} class="radio radio-sm" />
-          <span>{pick.name}</span>
-        </label>
-      </div>
+      <.prof_items profs={@picks} selectable={true} />
       """
     end
   end
@@ -110,10 +105,11 @@ defmodule CtpsWeb.LevelOneFormComponents.Proficiencies do
 
   defp prof_items(assigns) do
     ~H"""
-    <div class="skills_container">
+    <div class="skills_container" role={if @selectable, do: "radiogroup"}>
       <.prof_item
         :for={%ProficiencyExtendedSchema{} = prof <- @profs}
         prof={prof}
+        selectable={@selectable}
         selected={not @selectable}
         disabled={not @selectable}
       />
@@ -122,8 +118,26 @@ defmodule CtpsWeb.LevelOneFormComponents.Proficiencies do
   end
 
   attr :prof, ProficiencyExtendedSchema, required: true
+  attr :selectable, :boolean, default: false
   attr :selected, :boolean, default: false
   attr :disabled, :boolean, default: false
+
+  defp prof_item(%{selectable: true} = assigns) do
+    ~H"""
+    <label class="skill">
+      <input type="radio" name="picks" value={@prof.id} class="sr-only" />
+      <.icon name="hexagon" class="size-6 icon_unchecked" />
+      <.icon name="hexagon-check" class="size-6 icon_checked" />
+      <div class="skill_body">
+        <p>
+          {@prof.name}
+          <span :if={@prof.skill_attr} class="attr-tag">{@prof.skill_attr}</span>
+        </p>
+        <span :if={@prof.origin}>{@prof.origin}</span>
+      </div>
+    </label>
+    """
+  end
 
   defp prof_item(assigns) do
     ~H"""
@@ -132,9 +146,9 @@ defmodule CtpsWeb.LevelOneFormComponents.Proficiencies do
       <div class="skill_body">
         <p>
           {@prof.name}
-          <span class="attr-tag">{@prof.skill_attr}</span>
+          <span :if={@prof.skill_attr} class="attr-tag">{@prof.skill_attr}</span>
         </p>
-        <span>{@prof.origin}</span>
+        <span :if={@prof.origin}>{@prof.origin}</span>
       </div>
     </div>
     """

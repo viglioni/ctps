@@ -162,56 +162,48 @@ h3 {
   opacity: 0.6;
 }
 
-/* Skill pill with multi-row body:
-     div.skill
-       icon                             ← left, vertically centered
-       div.skill_body                   ← right column
-         p { name · span.attr-tag? }    ← top row, inline
-         span?                          ← optional origin, centered below
-   The <div> wrapper is the differentiator — <p class="skill"> stays inline. */
-#skill_section div.skill > .skill_body {
+/* Skill pill with multi-row body — activated whenever the .skill has a
+   .skill_body child, regardless of tag (<div> for static, <label> for
+   selectable). <p class="skill"> pills stay single-line. */
+#skill_section .skill:has(> .skill_body) > .skill_body {
   display: flex;
   flex-direction: column;
   gap: 0;
 }
 
-#skill_section div.skill > .skill_body > p {
+#skill_section .skill:has(> .skill_body) > .skill_body > p {
   display: flex;
   align-items: center;
   gap: 0.375rem;
   margin: 0;
 }
 
-#skill_section div.skill > .skill_body > span {
+#skill_section .skill:has(> .skill_body) > .skill_body > span {
   align-self: center;
   font-size: 0.7rem;
   opacity: 0.6;
   letter-spacing: 0.02em;
 }
 
-/* Picks: radio group styled as clickable pills (same vocabulary as .skill). */
-.pick_group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.pick_option {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.375rem 0.875rem;
-  border-radius: var(--radius-field);
-  border: 1px solid color-mix(in oklch, currentColor 25%, transparent);
+/* Selectable (label) variant — radio-driven icon swap + selected border.
+   Both hexagon icons are rendered; CSS toggles visibility via :has(:checked). */
+#skill_section label.skill {
   cursor: pointer;
-  transition: border-color 150ms;
 }
 
-.pick_option:hover {
-  border-color: color-mix(in oklch, currentColor 50%, transparent);
+#skill_section label.skill .icon_checked {
+  display: none;
 }
 
-.pick_option:has(:checked) {
+#skill_section label.skill:has(:checked) .icon_unchecked {
+  display: none;
+}
+
+#skill_section label.skill:has(:checked) .icon_checked {
+  display: inline-block;
+}
+
+#skill_section label.skill:has(:checked) {
   border-color: currentColor;
   font-weight: 500;
 }
